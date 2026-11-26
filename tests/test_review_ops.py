@@ -71,6 +71,24 @@ class ReviewOpsTests(unittest.TestCase):
         self.assertEqual(report["queue_size"], 0)
         self.assertEqual(report["breached_sla"], 0)
 
+    def test_missing_timestamps_excluded_from_sla(self):
+        now = pd.Timestamp("2026-01-10 12:00:00")
+        frame = pd.DataFrame(
+            {
+                "transaction_id": ["ok", "bad"],
+                "timestamp": [pd.Timestamp("2026-01-09 10:00:00"), pd.NaT],
+                "in_review_queue": [1, 1],
+                "risk_level": ["High", "High"],
+            }
+        )
+        aged = age_buckets(frame, as_of=now)
+        self.assertEqual(aged.loc[aged["transaction_id"] == "bad", "age_bucket"].iloc[0], "unknown")
+        report = queue_sla_report(frame, as_of=now, sla_hours=24.0)
+        self.assertEqual(report["queue_size"], 1)
+        self.assertEqual(report["skipped_bad_timestamps"], 1)
+        self.assertEqual(report["breached_sla"], 1)
+        self.assertFalse(pd.isna(report["mean_age_hours"]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -311,10 +311,22 @@ with st.expander("Ops strip — novelty signals, queue SLA, threshold backtest",
     n1, n2, n3 = st.columns(3)
     n1.metric("New-beneficiary rate", f"{100 * nov['new_beneficiary_rate']:.1f}%")
     n2.metric("Device-switch rate", f"{100 * nov['device_switch_rate']:.1f}%")
-    as_of = filtered_df["timestamp"].max()
-    sla = queue_sla_report(filtered_df, as_of=as_of, sla_hours=24.0)
-    n3.metric("Queue SLA breaches (>24h)", f"{sla['breached_sla']:,}", f"{100 * sla['breach_rate']:.1f}% of queue")
-    if "risk_flag" in filtered_df.columns and len(filtered_df) >= 20:
+    as_of = pd.to_datetime(filtered_df["timestamp"], errors="coerce").max()
+    if pd.isna(as_of):
+        n3.metric("Queue SLA breaches (>24h)", "—")
+        st.caption("No valid timestamps in the filter; SLA metrics skipped.")
+    else:
+        sla = queue_sla_report(filtered_df, as_of=as_of, sla_hours=24.0)
+        n3.metric(
+            "Queue SLA breaches (>24h)",
+            f"{sla['breached_sla']:,}",
+            f"{100 * sla['breach_rate']:.1f}% of queue",
+        )
+        if sla.get("skipped_bad_timestamps"):
+            st.caption(f"Skipped {sla['skipped_bad_timestamps']} queue row(s) with missing timestamps.")
+    can_backtest = "risk_flag" in filtered_df.columns and len(filtered_df) >= 20
+    if can_backtest and st.button("Run threshold backtest", key="ops_backtest"):
+        # shortcut: runs only on click; upgrade to cache if uploads get huge
         grid = backtest_rule_grid(
             filtered_df,
             iqr_multipliers=(1.0, 1.5, 2.0),
@@ -327,8 +339,10 @@ with st.expander("Ops strip — novelty signals, queue SLA, threshold backtest",
             f"recall={best['recall']:.2f})."
         )
         st.dataframe(grid.head(8), use_container_width=True, hide_index=True)
-    else:
+    elif not can_backtest:
         st.caption("Threshold backtest needs a risk_flag label column and enough rows.")
+    else:
+        st.caption("Click **Run threshold backtest** to grid-search IQR × velocity on this filter.")
 
 st.markdown("---")
 
