@@ -26,6 +26,9 @@ from src.analyze_data import (
     validate_transaction_upload,
 )
 from src.sender_risk import build_sender_risk_export
+from src.novelty_signals import annotate_novelty_signals, novelty_summary
+from src.threshold_backtest import backtest_rule_grid, recommend_thresholds
+from src.review_ops import queue_sla_report
 from src.sql_queries import load_named_queries
 
 st.set_page_config(
@@ -300,6 +303,32 @@ c2.metric("In Review Queue", f"{queue_count:,}", f"{(queue_count / total_in_view
 c3.metric("High-Risk Alerts", f"{high_risk_count:,}", delta_color="inverse")
 c4.metric("Average Ticket", f"INR {avg_ticket:,.0f}")
 c5.metric("Total Volume", f"INR {total_volume / 1e6:.2f}M")
+
+# Lightweight ops strip: novelty + queue SLA (research-aligned monitoring themes)
+with st.expander("Ops strip — novelty signals, queue SLA, threshold backtest", expanded=False):
+    novelty_df = annotate_novelty_signals(filtered_df)
+    nov = novelty_summary(novelty_df)
+    n1, n2, n3 = st.columns(3)
+    n1.metric("New-beneficiary rate", f"{100 * nov['new_beneficiary_rate']:.1f}%")
+    n2.metric("Device-switch rate", f"{100 * nov['device_switch_rate']:.1f}%")
+    as_of = filtered_df["timestamp"].max()
+    sla = queue_sla_report(filtered_df, as_of=as_of, sla_hours=24.0)
+    n3.metric("Queue SLA breaches (>24h)", f"{sla['breached_sla']:,}", f"{100 * sla['breach_rate']:.1f}% of queue")
+    if "risk_flag" in filtered_df.columns and len(filtered_df) >= 20:
+        grid = backtest_rule_grid(
+            filtered_df,
+            iqr_multipliers=(1.0, 1.5, 2.0),
+            velocity_thresholds=(2, 3, 4),
+        )
+        best = recommend_thresholds(grid)
+        st.caption(
+            f"Best F1 thresholds on current filter: IQR×{best['iqr_multiplier']}, "
+            f"velocity≥{best['velocity_threshold']} (F1={best['f1']:.2f}, precision={best['precision']:.2f}, "
+            f"recall={best['recall']:.2f})."
+        )
+        st.dataframe(grid.head(8), use_container_width=True, hide_index=True)
+    else:
+        st.caption("Threshold backtest needs a risk_flag label column and enough rows.")
 
 st.markdown("---")
 

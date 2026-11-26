@@ -82,3 +82,14 @@ Additive second pass that does **not** rewrite the composite rule score:
 Upload validation checks required columns, positive amounts, parseable timestamps, duplicate IDs, empty sender/receiver IDs, and supported UPI channels (`App`, `QR`, `Collect Request`).
 
 Velocity bursts in the generator are explicit three-transaction windows so the synthetic benchmark lines up with the detector.
+
+## Ops analytics (v2)
+
+| Module | Purpose |
+|--------|---------|
+| `src/threshold_backtest.py` | Grid-search IQR × velocity cutoffs vs synthetic `risk_flag` (F1 / precision / recall) |
+| `src/novelty_signals.py` | First-time beneficiary and device-switch flags per sender (RBI-style monitoring themes) |
+| `src/review_ops.py` | Review-queue age buckets and SLA breach rates |
+
+The dashboard **Ops strip** expander surfaces these live on the filtered view.
+
