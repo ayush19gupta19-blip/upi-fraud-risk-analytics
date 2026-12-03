@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sqlite3
 from pathlib import Path
 
 _QUERY_BLOCK = re.compile(
@@ -27,5 +28,24 @@ def load_named_queries(sql_path: Path) -> dict[str, str]:
 
     if not queries:
         raise ValueError(f"No SELECT queries found in {sql_path}")
-
     return queries
+
+
+
+def set_read_only_authorizer(conn: sqlite3.Connection) -> None:
+    """Allow only read operations on a SQLite connection."""
+    allowed = {
+        sqlite3.SQLITE_SELECT,
+        sqlite3.SQLITE_READ,
+        sqlite3.SQLITE_FUNCTION,
+        sqlite3.SQLITE_RECURSIVE,
+    }
+
+    def authorize(action: int, _arg1: str | None, arg2: str | None, *_: str | None) -> int:
+        if action in allowed and not (
+            action == sqlite3.SQLITE_FUNCTION and (arg2 or "").lower() == "load_extension"
+        ):
+            return sqlite3.SQLITE_OK
+        return sqlite3.SQLITE_DENY
+
+    conn.set_authorizer(authorize)

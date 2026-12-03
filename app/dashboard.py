@@ -29,7 +29,7 @@ from src.sender_risk import build_sender_risk_export
 from src.novelty_signals import annotate_novelty_signals, novelty_summary
 from src.threshold_backtest import backtest_rule_grid, recommend_thresholds
 from src.review_ops import queue_sla_report
-from src.sql_queries import load_named_queries
+from src.sql_queries import load_named_queries, set_read_only_authorizer
 
 st.set_page_config(
     page_title="UPI Risk Guardian - Fraud Analytics",
@@ -152,13 +152,7 @@ def score_dashboard_data(df: pd.DataFrame, multiplier: float) -> tuple[pd.DataFr
 
 def run_read_only_query(conn: sqlite3.Connection, query: str) -> pd.DataFrame:
     """Execute only one read-only SQL statement in the SQL lab."""
-    normalized = query.strip().upper()
-    if not normalized.startswith(("SELECT", "WITH")) or ";" in normalized.rstrip(";"):
-        raise ValueError("Only one read-only SELECT/WITH query is allowed.")
-    forbidden = (" INSERT ", " UPDATE ", " DELETE ", " DROP ", " ALTER ", " CREATE ", " ATTACH ", " DETACH ", " PRAGMA ")
-    padded = f" {normalized} "
-    if any(keyword in padded for keyword in forbidden):
-        raise ValueError("The SQL lab permits read-only queries only.")
+    set_read_only_authorizer(conn)
     return pd.read_sql_query(query, conn)
 
 
