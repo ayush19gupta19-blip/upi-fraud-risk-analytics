@@ -40,8 +40,10 @@ def annotate_novelty_signals(transactions: pd.DataFrame) -> pd.DataFrame:
         device = getattr(row, "device_type")
 
         known = seen_receivers.setdefault(sender, set())
-        is_new_recv = receiver not in known
-        known.add(receiver)
+        receiver_missing = pd.isna(receiver)
+        is_new_recv = not receiver_missing and receiver not in known
+        if not receiver_missing:
+            known.add(receiver)
         new_beneficiary.append(int(is_new_recv))
 
         prev = last_device.get(sender)

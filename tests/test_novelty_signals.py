@@ -84,5 +84,14 @@ class NoveltySignalTests(unittest.TestCase):
         self.assertEqual(out["device_switch"].tolist(), [0, 0, 0])
 
 
+    def test_missing_receivers_are_not_new_beneficiaries(self):
+        frame = _frame().iloc[:4].copy()
+        frame["receiver_id"] = pd.Series(
+            [pd.NA, float("nan"), "R1", pd.NA], dtype="object"
+        )
+        out = annotate_novelty_signals(frame)
+        self.assertEqual(out["new_beneficiary"].tolist(), [0, 0, 1, 0])
+
+
 if __name__ == "__main__":
     unittest.main()
