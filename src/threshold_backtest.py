@@ -58,6 +58,10 @@ def backtest_rule_grid(
     velocity_window_mins: int = 15,
 ) -> pd.DataFrame:
     """Evaluate every (IQR, velocity) pair and return a ranked metrics table."""
+    iqr_multipliers = list(iqr_multipliers)
+    velocity_thresholds = list(velocity_thresholds)
+    if not iqr_multipliers or not velocity_thresholds:
+        raise ValueError("threshold grids must not be empty")
     rows = [
         score_at_thresholds(
             transactions,

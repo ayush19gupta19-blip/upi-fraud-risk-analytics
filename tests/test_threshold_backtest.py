@@ -79,5 +79,12 @@ class ThresholdBacktestTests(unittest.TestCase):
             score_at_thresholds(bare, iqr_multiplier=1.5, velocity_threshold=3)
 
 
+    def test_rejects_empty_threshold_grids(self):
+        with self.assertRaisesRegex(ValueError, "must not be empty"):
+            backtest_rule_grid(_labeled_frame(), iqr_multipliers=())
+        with self.assertRaisesRegex(ValueError, "must not be empty"):
+            backtest_rule_grid(_labeled_frame(), velocity_thresholds=())
+
+
 if __name__ == "__main__":
     unittest.main()
