@@ -78,6 +78,9 @@ Additive second pass that does **not** rewrite the composite rule score:
 
 - **Review queue** — search, filter, persistent analyst actions (`data/analyst_actions.sqlite3`, gitignored).
 - **Analytics** — hourly patterns, channels, amounts (IQR line matches the slider), cities.
+- **Cohort Monitoring** — latest vs previous UTC week: counts, quality rates, channel mix.
+- **Analyst Outcomes** — approve / KYC / block mix vs the current queue; does not change scores.
+- **Exposure Concentration** — positive INR volume shares by sender, receiver, and queue (amount is not loss).
 - **ML benchmark** — rules vs Isolation Forest vs synthetic `risk_flag`.
 - **Sender Risk Intelligence** — leaderboard, personal-fence breaches, high fan-in receivers, CSV export.
 - **SQL lab** — queries loaded from `sql/analysis.sql`; read-only `SELECT`/`WITH` only.
