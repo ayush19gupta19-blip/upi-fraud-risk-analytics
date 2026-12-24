@@ -16,6 +16,7 @@ upi-fraud-risk-analytics/
 │   ├── review_ops.py
 │   ├── cohort_monitor.py
 │   ├── outcome_metrics.py
+│   ├── exposure_concentration.py
 │   └── sql_queries.py
 ├── tests/
 ├── .github/workflows/ci.yml
@@ -95,6 +96,7 @@ Velocity bursts in the generator are explicit three-transaction windows so the s
 | `src/review_ops.py` | Review-queue age buckets + SLA breach rates |
 | `src/cohort_monitor.py` | Latest-versus-previous weekly cohort drift and data-quality rates |
 | `src/outcome_metrics.py` | Analyst decision mix vs the current queue and synthetic labels |
+| `src/exposure_concentration.py` | Positive INR volume shares by sender, receiver, and queue |
 
-The dashboard **Ops strip** expander surfaces novelty/SLA metrics; the **Cohort Monitoring** tab compares weekly cohorts; the **Analyst Outcomes** tab summarizes persisted approve/KYC/block actions against the current filter (pending queue, unmatched rows, and injected-flag overlap). Outcome rates describe recorded decisions only and do not change the rule score.
+The dashboard **Ops strip** expander surfaces novelty/SLA metrics; the **Cohort Monitoring** tab compares weekly cohorts; the **Analyst Outcomes** tab summarizes persisted approve/KYC/block actions against the current filter (pending queue, unmatched rows, and injected-flag overlap). Outcome rates describe recorded decisions only and do not change the rule score. The **Exposure Concentration** tab reports positive INR volume shares for senders, receivers, and the review queue; amount is not realized loss.
 

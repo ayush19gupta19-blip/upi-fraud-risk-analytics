@@ -27,6 +27,7 @@ from src.analyze_data import (
 )
 from src.cohort_monitor import weekly_cohort_report
 from src.outcome_metrics import analyst_outcome_report
+from src.exposure_concentration import exposure_concentration_report
 from src.sender_risk import build_sender_risk_export
 from src.novelty_signals import annotate_novelty_signals, novelty_summary
 from src.threshold_backtest import backtest_rule_grid, recommend_thresholds
@@ -351,11 +352,12 @@ with st.expander("Ops strip — novelty signals, queue SLA, threshold backtest",
 st.markdown("---")
 
 # ----------------- TABS LAYOUT -----------------
-tab_queue, tab_analytics, tab_cohort, tab_outcomes, tab_ml_benchmark, tab_sender, tab_sql, tab_upload = st.tabs([
+tab_queue, tab_analytics, tab_cohort, tab_outcomes, tab_exposure, tab_ml_benchmark, tab_sender, tab_sql, tab_upload = st.tabs([
     "🚨 Operational Review Queue",
     "📈 Risk Analytics & Patterns",
     "🗓️ Cohort Monitoring",
     "✅ Analyst Outcomes",
+    "💰 Exposure Concentration",
     "🤖 ML vs. Rule Benchmark",
     "👤 Sender Risk Intelligence",
     "🗄️ Interactive SQL Lab",
@@ -610,6 +612,19 @@ with tab_outcomes:
     )
     if outcome["by_status"]:
         st.bar_chart(pd.Series(outcome["by_status"], name="count"))
+
+
+with tab_exposure:
+    st.subheader("Positive INR exposure concentration")
+    st.caption("Shares use positive transaction amounts only. Amount is not realized loss and is not a fraud-loss estimate.")
+    exposure = exposure_concentration_report(filtered_df)
+    e1, e2, e3, e4 = st.columns(4)
+    e1.metric("Positive volume (INR)", f"{exposure['positive_volume']:,.0f}")
+    e2.metric("Top sender share", "—" if exposure["top_sender_share"] is None else f"{exposure['top_sender_share']:.1%}")
+    e3.metric("Top receiver share", "—" if exposure["top_receiver_share"] is None else f"{exposure['top_receiver_share']:.1%}")
+    e4.metric("Queue volume share", "—" if exposure["queue_volume_share"] is None else f"{exposure['queue_volume_share']:.1%}")
+    if not exposure["top_senders"].empty:
+        st.dataframe(exposure["top_senders"].head(10), use_container_width=True, hide_index=True)
 
 
 # ================= TAB 3: ML VS RULE BENCHMARK =================
