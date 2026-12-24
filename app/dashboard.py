@@ -25,6 +25,7 @@ from src.analyze_data import (
     score_uploaded_transactions,
     validate_transaction_upload,
 )
+from src.cohort_monitor import weekly_cohort_report
 from src.sender_risk import build_sender_risk_export
 from src.novelty_signals import annotate_novelty_signals, novelty_summary
 from src.threshold_backtest import backtest_rule_grid, recommend_thresholds
@@ -341,9 +342,10 @@ with st.expander("Ops strip — novelty signals, queue SLA, threshold backtest",
 st.markdown("---")
 
 # ----------------- TABS LAYOUT -----------------
-tab_queue, tab_analytics, tab_ml_benchmark, tab_sender, tab_sql, tab_upload = st.tabs([
+tab_queue, tab_analytics, tab_cohort, tab_ml_benchmark, tab_sender, tab_sql, tab_upload = st.tabs([
     "🚨 Operational Review Queue",
     "📈 Risk Analytics & Patterns",
+    "🗓️ Cohort Monitoring",
     "🤖 ML vs. Rule Benchmark",
     "👤 Sender Risk Intelligence",
     "🗄️ Interactive SQL Lab",
@@ -552,6 +554,32 @@ with tab_analytics:
         )
         fig_city.update_layout(margin=dict(l=20, r=20, t=30, b=20), height=330)
         st.plotly_chart(fig_city, use_container_width=True)
+
+
+# ================= TAB 3: COHORT MONITORING =================
+with tab_cohort:
+    st.subheader("Weekly cohort drift and data quality")
+    st.caption(
+        "Latest observed week versus the preceding calendar week in the current filter. "
+        "Monitoring only; not a fraud or model-performance claim. Weeks use UTC; "
+        "rows without valid timestamps are counted separately. Channel shares use "
+        "nonblank channel values, and queue rates use only binary 0/1 values."
+    )
+    report = weekly_cohort_report(filtered_df)
+    st.info(f"Rows without valid timestamps: {report['undated']['count']:,} (missing {report['undated']['missing']:,}; invalid {report['undated']['invalid']:,}).")
+    left, right = st.columns(2)
+    for column, label, cohort in ((left, "Current week", report["current"]), (right, "Previous week", report["previous"])):
+        column.metric(label, f"{cohort['count']:,} transactions")
+        column.metric("Median amount (INR)", "—" if cohort["median_amount"] is None else f"₹ {cohort['median_amount']:,.2f}")
+        column.metric("Review-queue rate", "—" if cohort["review_queue_rate"] is None else f"{cohort['review_queue_rate']:.1%}")
+    if report["channels"].empty:
+        st.info("Channel mix unavailable (no channel values in the observed cohorts).")
+    else:
+        st.dataframe(report["channels"], use_container_width=True, hide_index=True)
+        st.bar_chart(report["channels"].set_index("channel")[["current_share", "previous_share"]])
+    quality_rows = [{"cohort": label, "sample_count": cohort["count"], **cohort["quality"]}
+                    for label, cohort in (("Current", report["current"]), ("Previous", report["previous"]))]
+    st.dataframe(pd.DataFrame(quality_rows), use_container_width=True, hide_index=True)
 
 
 # ================= TAB 3: ML VS RULE BENCHMARK =================
