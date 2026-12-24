@@ -26,6 +26,7 @@ from src.analyze_data import (
     validate_transaction_upload,
 )
 from src.cohort_monitor import weekly_cohort_report
+from src.outcome_metrics import analyst_outcome_report
 from src.sender_risk import build_sender_risk_export
 from src.novelty_signals import annotate_novelty_signals, novelty_summary
 from src.threshold_backtest import backtest_rule_grid, recommend_thresholds
@@ -121,6 +122,14 @@ def load_analyst_actions() -> dict[str, str]:
         "SELECT transaction_id, status FROM analyst_actions"
     ).fetchall()
     return {transaction_id: status for transaction_id, status in rows}
+
+
+def load_analyst_action_rows() -> pd.DataFrame:
+    """Load persisted decisions including timestamps for outcome metrics."""
+    rows = get_actions_connection().execute(
+        "SELECT transaction_id, status, updated_at FROM analyst_actions"
+    ).fetchall()
+    return pd.DataFrame(rows, columns=["transaction_id", "status", "updated_at"])
 
 
 def save_analyst_action(transaction_id: str, status: str) -> None:
@@ -342,10 +351,11 @@ with st.expander("Ops strip — novelty signals, queue SLA, threshold backtest",
 st.markdown("---")
 
 # ----------------- TABS LAYOUT -----------------
-tab_queue, tab_analytics, tab_cohort, tab_ml_benchmark, tab_sender, tab_sql, tab_upload = st.tabs([
+tab_queue, tab_analytics, tab_cohort, tab_outcomes, tab_ml_benchmark, tab_sender, tab_sql, tab_upload = st.tabs([
     "🚨 Operational Review Queue",
     "📈 Risk Analytics & Patterns",
     "🗓️ Cohort Monitoring",
+    "✅ Analyst Outcomes",
     "🤖 ML vs. Rule Benchmark",
     "👤 Sender Risk Intelligence",
     "🗄️ Interactive SQL Lab",
@@ -580,6 +590,26 @@ with tab_cohort:
     quality_rows = [{"cohort": label, "sample_count": cohort["count"], **cohort["quality"]}
                     for label, cohort in (("Current", report["current"]), ("Previous", report["previous"]))]
     st.dataframe(pd.DataFrame(quality_rows), use_container_width=True, hide_index=True)
+
+
+# ================= TAB: ANALYST OUTCOMES =================
+with tab_outcomes:
+    st.subheader("Analyst decision mix")
+    st.caption("Persisted queue actions only. This does not change risk scores. Injected-flag comparisons are demo labels, not production confirmation rates.")
+    outcome = analyst_outcome_report(filtered_df, load_analyst_action_rows())
+    o1, o2, o3, o4 = st.columns(4)
+    o1.metric("Decided transactions", f"{outcome['decided']:,}")
+    o2.metric("Queue still pending", f"{outcome['pending_queue']:,}")
+    o3.metric("Queue decision rate", "—" if outcome["queue_decision_rate"] is None else f"{outcome['queue_decision_rate']:.1%}")
+    o4.metric("Median hours to decision", "—" if outcome["median_hours_to_decision"] is None else f"{outcome['median_hours_to_decision']:.1f}")
+    st.caption(
+        f"Unmatched action rows: {outcome['unmatched_actions']:,}. "
+        f"Unknown status values: {outcome['unknown_status']:,}. "
+        f"Approved with injected flag: {outcome['approved_with_injected_flag']}. "
+        f"Blocked with injected flag: {outcome['blocked_with_injected_flag']}."
+    )
+    if outcome["by_status"]:
+        st.bar_chart(pd.Series(outcome["by_status"], name="count"))
 
 
 # ================= TAB 3: ML VS RULE BENCHMARK =================

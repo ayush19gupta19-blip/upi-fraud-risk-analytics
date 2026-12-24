@@ -13,7 +13,9 @@ upi-fraud-risk-analytics/
 │   ├── generate_data.py
 │   ├── analyze_data.py
 │   ├── sender_risk.py
+│   ├── review_ops.py
 │   ├── cohort_monitor.py
+│   ├── outcome_metrics.py
 │   └── sql_queries.py
 ├── tests/
 ├── .github/workflows/ci.yml
@@ -92,6 +94,7 @@ Velocity bursts in the generator are explicit three-transaction windows so the s
 | `src/novelty_signals.py` | First-time beneficiary and device-switch flags per sender (RBI-style monitoring themes) |
 | `src/review_ops.py` | Review-queue age buckets + SLA breach rates |
 | `src/cohort_monitor.py` | Latest-versus-previous weekly cohort drift and data-quality rates |
+| `src/outcome_metrics.py` | Analyst decision mix vs the current queue and synthetic labels |
 
-The dashboard **Ops strip** expander surfaces novelty/SLA metrics; the **Cohort Monitoring** tab compares the latest and preceding weekly cohorts in the active filter, including sample counts, median positive INR amount, queue rate, field-quality rates, and channel-share deltas. Channel shares normalize over nonblank channel values; queue rates use only binary `0`/`1` values, with missing/invalid rates reported in the quality table. Weeks are normalized to UTC, and rows with missing or invalid timestamps are counted separately. Rates are descriptive monitoring signals, not model-performance claims.
+The dashboard **Ops strip** expander surfaces novelty/SLA metrics; the **Cohort Monitoring** tab compares weekly cohorts; the **Analyst Outcomes** tab summarizes persisted approve/KYC/block actions against the current filter (pending queue, unmatched rows, and injected-flag overlap). Outcome rates describe recorded decisions only and do not change the rule score.
 
